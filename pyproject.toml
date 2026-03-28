@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aidr-autoinstrument"
+version = "0.1.0"
+description = "Zero-code-change AIDR security instrumentation for AI SDK calls"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [
+    { name = "Jon W" },
+]
+keywords = ["crowdstrike", "aidr", "ai-security", "opentelemetry", "instrumentation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "crowdstrike-aidr>=0.1.0",
+    "wrapt>=1.14.0",
+]
+
+[project.optional-dependencies]
+otel = [
+    "opentelemetry-api>=1.20.0",
+    "opentelemetry-sdk>=1.20.0",
+]
+openai = ["openai>=1.0.0"]
+anthropic = ["anthropic>=0.20.0"]
+dev = [
+    "aidr-autoinstrument[otel,openai,anthropic]",
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+    "respx>=0.20",
+]
+all = ["aidr-autoinstrument[otel,openai,anthropic]"]
+
+[project.scripts]
+aidr-instrument = "aidr_autoinstrument._bootstrap.cli:main"
+
+# Register as an OTel instrumentor for auto-discovery
+[project.entry-points."opentelemetry_instrumentor"]
+aidr = "aidr_autoinstrument._instrumentor:AIDRInstrumentor"
+
+[tool.setuptools.packages.find]
+where = ["src"]

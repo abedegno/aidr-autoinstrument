@@ -1,0 +1,5 @@
+[console_scripts]
+aidr-instrument = aidr_autoinstrument._bootstrap.cli:main
+
+[opentelemetry_instrumentor]
+aidr = aidr_autoinstrument._instrumentor:AIDRInstrumentor
