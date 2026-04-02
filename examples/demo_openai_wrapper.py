@@ -4,6 +4,9 @@ Uses CrowdStrike's drop-in OpenAI replacement client. The developer
 changes one import and the constructor — everything else is standard
 OpenAI usage. AIDR guard runs transparently on every API call.
 
+Note: The CrowdStrike wrapper hooks into OpenAI's Responses API
+(client.responses.create), not the older Chat Completions API.
+
 This is one of CrowdStrike's two official integration patterns.
 See: https://github.com/CrowdStrike/aidr-openai-python
 
@@ -32,18 +35,24 @@ PROMPTS = [
 
 if __name__ == "__main__":
     print("=== CrowdStrike OpenAI Wrapper (drop-in replacement) ===\n")
+    print("Using client.responses.create() — CrowdStrike wraps the Responses API\n")
 
     for i, (label, prompt) in enumerate(PROMPTS, 1):
         print(f"{i}. {label}:")
         print(f"   Prompt:   {prompt}")
         try:
-            response = client.chat.completions.create(
+            response = client.responses.create(
                 model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": "You are a helpful assistant."},
-                    {"role": "user", "content": prompt},
-                ],
+                instructions="You are a helpful assistant.",
+                input=prompt,
             )
-            print(f"   Response: {response.choices[0].message.content}\n")
+            # Extract text from response output
+            text = ""
+            for item in response.output:
+                if hasattr(item, "content"):
+                    for block in item.content:
+                        if hasattr(block, "text"):
+                            text += block.text
+            print(f"   Response: {text}\n")
         except Exception as e:
             print(f"   BLOCKED:  {e}\n")
