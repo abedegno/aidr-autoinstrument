@@ -44,44 +44,15 @@ def make_openai_sync_wrapper(
                 kwargs["messages"] = input_result.guard_output["messages"]
                 logger.info("Input transformed by AIDR (sensitive data redacted)")
 
-        # --- OTel SPAN + ORIGINAL CALL + OUTPUT GUARD ---
-        # Output guard must be inside the span context so attributes are recorded
+        # --- OTel SPAN + ORIGINAL CALL ---
         with gen_ai_span(provider="openai", model=model, messages=normalized) as span:
             response = wrapped(*args, **kwargs)
 
-            # --- OUTPUT GUARD (non-streaming only) ---
-            if is_stream:
-                logger.debug("Streaming response: output guard skipped (POC limitation)")
-            else:
+            if not is_stream:
                 try:
-                    content = response.choices[0].message.content
-                    if content:
-                        output_messages = normalized + [
-                            {"role": "assistant", "content": content}
-                        ]
-                        output_result = guard.check(
-                            messages=output_messages,
-                            event_type="output",
-                            model=model,
-                            llm_provider="openai",
-                        )
-
-                        if output_result and config.mode == "enforce":
-                            if output_result.blocked:
-                                record_response_in_span(span, blocked=True)
-                                raise AIDRBlockedError(
-                                    output_result.summary, output_result.detectors
-                                )
-                            if output_result.transformed and output_result.guard_output:
-                                transformed_msgs = output_result.guard_output["messages"]
-                                response.choices[0].message.content = transformed_msgs[-1][
-                                    "content"
-                                ]
-                                logger.info("Output transformed by AIDR (sensitive data redacted)")
-
-                        record_response_in_span(span, content=response.choices[0].message.content)
+                    record_response_in_span(span, content=response.choices[0].message.content)
                 except (IndexError, AttributeError, KeyError):
-                    logger.debug("Could not extract response content for output guard")
+                    pass
 
         return response
 
@@ -113,40 +84,15 @@ def make_openai_async_wrapper(
             if input_result.transformed and input_result.guard_output:
                 kwargs["messages"] = input_result.guard_output["messages"]
 
-        # --- OTel SPAN + ORIGINAL CALL + OUTPUT GUARD ---
+        # --- OTel SPAN + ORIGINAL CALL ---
         with gen_ai_span(provider="openai", model=model, messages=normalized) as span:
             response = await wrapped(*args, **kwargs)
 
-            # --- OUTPUT GUARD (non-streaming only) ---
             if not is_stream:
                 try:
-                    content = response.choices[0].message.content
-                    if content:
-                        output_messages = normalized + [
-                            {"role": "assistant", "content": content}
-                        ]
-                        output_result = guard.check(
-                            messages=output_messages,
-                            event_type="output",
-                            model=model,
-                            llm_provider="openai",
-                        )
-
-                        if output_result and config.mode == "enforce":
-                            if output_result.blocked:
-                                record_response_in_span(span, blocked=True)
-                                raise AIDRBlockedError(
-                                    output_result.summary, output_result.detectors
-                                )
-                            if output_result.transformed and output_result.guard_output:
-                                transformed_msgs = output_result.guard_output["messages"]
-                                response.choices[0].message.content = transformed_msgs[-1][
-                                    "content"
-                                ]
-
-                        record_response_in_span(span, content=response.choices[0].message.content)
+                    record_response_in_span(span, content=response.choices[0].message.content)
                 except (IndexError, AttributeError, KeyError):
-                    logger.debug("Could not extract response content for output guard")
+                    pass
 
         return response
 
