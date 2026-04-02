@@ -19,6 +19,7 @@ Environment variables:
 import os
 
 from crowdstrike_aidr_openai import CrowdStrikeOpenAI
+from crowdstrike_aidr.models.ai_guard import ExtraInfo
 
 # One import change + two extra constructor args — that's it
 client = CrowdStrikeOpenAI(
