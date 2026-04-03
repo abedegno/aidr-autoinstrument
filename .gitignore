@@ -1,0 +1,5 @@
+.venv/
+.venv-llmguard/
+__pycache__/
+*.egg-info/
+data/
